@@ -54,6 +54,55 @@
     return String(valor ?? "").trim() || null;
   }
 
+  
+  // ==========================================
+  // VALIDAR CLIENTE DA AUDIENCIA
+  // ==========================================
+
+  function validarClienteAudiencia(valor) {
+    const nomeInformado = String(valor ?? "")
+      .trim()
+      .replace(/\s+/g, " ");
+
+    if (!nomeInformado) {
+      throw new Error(
+        "Informe o nome do cliente."
+      );
+    }
+
+    function normalizarNome(nome) {
+      return String(nome ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLocaleLowerCase("pt-BR")
+        .trim()
+        .replace(/\s+/g, " ");
+    }
+
+    const nomeNormalizado =
+      normalizarNome(nomeInformado);
+
+    const clientesCadastrados = [
+      ...listaSugestoes.options
+    ];
+
+    const clienteEncontrado =
+      clientesCadastrados.find(opcao =>
+        normalizarNome(opcao.value) === nomeNormalizado
+      );
+
+    if (!clienteEncontrado) {
+      throw new Error(
+        "Cliente não encontrado entre os cadastros ativos. " +
+        "Cadastre ou ative o cliente na aba Clientes " +
+        "antes de registrar a audiência."
+      );
+    }
+
+    return clienteEncontrado.value;
+  }
+
+
   function formatarData(data) {
     if (!data) return "—";
     const partes = data.split("-");
