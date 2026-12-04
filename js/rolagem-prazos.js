@@ -2,36 +2,87 @@
 "use strict";
 
 // ==========================================
-// GESTOR BCA - ROLAGEM HORIZONTAL DOS PRAZOS
+// GESTOR BCA - ROLAGEM HORIZONTAL FIXA
+// PRAZOS E AUDIENCIAS
 // ==========================================
 
 (() => {
-  const abaPrazos = document.getElementById("conteudoPrazos");
-  const barra = document.getElementById("barraRolagemPrazos");
-  const controle = barra?.querySelector(".rolagem-prazos-controle");
-  const largura = barra?.querySelector(".rolagem-prazos-largura");
+  const abaPrazos =
+    document.getElementById("conteudoPrazos");
 
-  if (!abaPrazos || !barra || !controle || !largura) {
-    console.error("Elementos da rolagem de Prazos não encontrados.");
+  const abaAudiencias =
+    document.getElementById("conteudoAudiencias");
+
+  const barra =
+    document.getElementById("barraRolagemPrazos");
+
+  const controle = barra?.querySelector(
+    ".rolagem-prazos-controle"
+  );
+
+  const largura = barra?.querySelector(
+    ".rolagem-prazos-largura"
+  );
+
+  if (
+    !abaPrazos ||
+    !abaAudiencias ||
+    !barra ||
+    !controle ||
+    !largura
+  ) {
+    console.error(
+      "Elementos da rolagem horizontal não encontrados."
+    );
     return;
   }
 
-  const tabelas = Array.from(
+  const tabelasPrazos = Array.from(
     abaPrazos.querySelectorAll(".tabela-rolagem")
   );
 
-  if (!tabelas.length) return;
+  const tabelasAudiencias = Array.from(
+    abaAudiencias.querySelectorAll(".tabela-rolagem")
+  );
+
+  const todasTabelas = [
+    ...tabelasPrazos,
+    ...tabelasAudiencias
+  ];
 
   let tabelaAtiva = null;
   let sincronizando = false;
   let atualizacaoAgendada = false;
 
-  function abaEstaVisivel() {
-    return !abaPrazos.hidden &&
-      getComputedStyle(abaPrazos).display !== "none";
+  // ==========================================
+  // IDENTIFICAR ABA ATIVA
+  // ==========================================
+
+  function estaVisivel(elemento) {
+    return (
+      elemento &&
+      !elemento.hidden &&
+      getComputedStyle(elemento).display !== "none"
+    );
   }
 
-  function obterTabelaVisivel() {
+  function obterTabelasAtivas() {
+    if (estaVisivel(abaPrazos)) {
+      return tabelasPrazos;
+    }
+
+    if (estaVisivel(abaAudiencias)) {
+      return tabelasAudiencias;
+    }
+
+    return [];
+  }
+
+  // ==========================================
+  // IDENTIFICAR TABELA VISIVEL
+  // ==========================================
+
+  function obterTabelaVisivel(tabelas) {
     const alturaTela = window.innerHeight;
     const centroTela = alturaTela / 2;
 
@@ -46,7 +97,10 @@
       }
 
       const topoVisivel = Math.max(0, area.top);
-      const baseVisivel = Math.min(alturaTela, area.bottom);
+      const baseVisivel = Math.min(
+        alturaTela,
+        area.bottom
+      );
 
       const alturaVisivel = Math.max(
         0,
@@ -79,16 +133,22 @@
     return melhorTabela;
   }
 
+  // ==========================================
+  // ATUALIZAR POSICAO DA BARRA
+  // ==========================================
+
   function atualizarBarra() {
     atualizacaoAgendada = false;
 
-    if (!abaEstaVisivel()) {
+    const tabelas = obterTabelasAtivas();
+
+    if (!tabelas.length) {
       barra.hidden = true;
       tabelaAtiva = null;
       return;
     }
 
-    const tabela = obterTabelaVisivel();
+    const tabela = obterTabelaVisivel(tabelas);
 
     if (!tabela) {
       barra.hidden = true;
@@ -96,19 +156,16 @@
       return;
     }
 
+    tabelaAtiva = tabela;
+
     const larguraTabela = tabela.scrollWidth;
     const larguraVisivel = tabela.clientWidth;
 
     if (larguraTabela <= larguraVisivel + 1) {
       barra.hidden = true;
-      tabelaAtiva = tabela;
       return;
     }
 
-    tabelaAtiva = tabela;
-
-    // A barra acompanha horizontalmente a largura
-    // real da area da tabela na pagina.
     const area = tabela.getBoundingClientRect();
 
     barra.style.left = `${area.left}px`;
@@ -116,9 +173,9 @@
     barra.style.padding = "9px 0 11px";
 
     largura.style.width = `${larguraTabela}px`;
+
     barra.hidden = false;
 
-    // Mantem a posicao da barra igual a da tabela.
     if (!sincronizando) {
       controle.scrollLeft = tabela.scrollLeft;
     }
@@ -128,32 +185,45 @@
     if (atualizacaoAgendada) return;
 
     atualizacaoAgendada = true;
+
     requestAnimationFrame(atualizarBarra);
   }
 
-  // Movimentar a barra fixa movimenta a tabela.
+  // ==========================================
+  // SINCRONIZAR ROLAGEM
+  // ==========================================
+
   controle.addEventListener("scroll", () => {
     if (!tabelaAtiva || sincronizando) return;
 
     sincronizando = true;
+
     tabelaAtiva.scrollLeft = controle.scrollLeft;
+
     sincronizando = false;
   });
 
-  // Movimentar a tabela atualiza a barra fixa.
-  for (const tabela of tabelas) {
+  for (const tabela of todasTabelas) {
     tabela.addEventListener("scroll", () => {
-      if (tabela !== tabelaAtiva || sincronizando) {
+      if (
+        tabela !== tabelaAtiva ||
+        sincronizando
+      ) {
         return;
       }
 
       sincronizando = true;
+
       controle.scrollLeft = tabela.scrollLeft;
+
       sincronizando = false;
     });
   }
 
-  // Identifica a tabela conforme a posicao vertical.
+  // ==========================================
+  // EVENTOS DE ATUALIZACAO
+  // ==========================================
+
   window.addEventListener(
     "scroll",
     agendarAtualizacao,
@@ -165,21 +235,23 @@
     agendarAtualizacao
   );
 
-  // Atualiza a barra ao trocar de aba.
   document.querySelectorAll(".aba-bonavere")
     .forEach(botao => {
       botao.addEventListener("click", () => {
-        requestAnimationFrame(agendarAtualizacao);
+        requestAnimationFrame(
+          agendarAtualizacao
+        );
       });
     });
 
-  // Atualiza quando processos forem carregados,
-  // filtrados ou tiverem sua listagem modificada.
+  // Recalcular quando tabelas forem
+  // carregadas, filtradas ou modificadas.
+
   const observador = new MutationObserver(
     agendarAtualizacao
   );
 
-  for (const tabela of tabelas) {
+  for (const tabela of todasTabelas) {
     observador.observe(tabela, {
       childList: true,
       subtree: true
