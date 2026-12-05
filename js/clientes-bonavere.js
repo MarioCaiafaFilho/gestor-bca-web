@@ -63,10 +63,13 @@
 
   // Mesmo criterio de normalizacao do indice
   // de unicidade criado no Supabase.
+
   function normalizarNomeCliente(nome) {
     return String(nome ?? "")
       .trim()
       .replace(/\s+/g, " ")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
       .toLocaleLowerCase("pt-BR");
   }
 
@@ -80,17 +83,26 @@
     );
   }
 
+ 
   function erroDeNomeDuplicado(erro) {
-    return erro?.code === "23505" &&
-      (
-        String(erro?.message ?? "").includes(
-          "bonavere_clientes_nome_unico"
-        ) ||
-        String(erro?.details ?? "").includes(
-          "nome_completo"
-        )
-      );
+    if (erro?.code !== "23505") {
+      return false;
+    }
+
+    const mensagem = String(erro?.message ?? "");
+    const detalhes = String(erro?.details ?? "");
+
+    return (
+      mensagem.includes(
+        "bonavere_clientes_nome_unico"
+      ) ||
+      mensagem.includes(
+        "bonavere_clientes_nome_sem_acentos_unico"
+      ) ||
+      detalhes.includes("nome_completo")
+    );
   }
+
 
   function mostrarMensagem(mensagem) {
     const linha = document.createElement("tr");
