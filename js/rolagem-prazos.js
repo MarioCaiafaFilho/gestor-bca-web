@@ -12,6 +12,8 @@
 
   const abaAudiencias =
     document.getElementById("conteudoAudiencias");
+      const abaClientes =
+    document.getElementById("conteudoClientes");
 
   const barra =
     document.getElementById("barraRolagemPrazos");
@@ -27,6 +29,7 @@
   if (
     !abaPrazos ||
     !abaAudiencias ||
+    !abaClientes ||
     !barra ||
     !controle ||
     !largura
@@ -45,9 +48,14 @@
     abaAudiencias.querySelectorAll(".tabela-rolagem")
   );
 
+   const tabelasClientes = Array.from(
+    abaClientes.querySelectorAll(".tabela-rolagem")
+  );
+
   const todasTabelas = [
     ...tabelasPrazos,
-    ...tabelasAudiencias
+    ...tabelasAudiencias,
+    ...tabelasClientes
   ];
 
   let tabelaAtiva = null;
@@ -70,9 +78,12 @@
     if (estaVisivel(abaPrazos)) {
       return tabelasPrazos;
     }
-
     if (estaVisivel(abaAudiencias)) {
       return tabelasAudiencias;
+    }
+
+    if (estaVisivel(abaClientes)) {
+      return tabelasClientes;
     }
 
     return [];
