@@ -40,6 +40,56 @@
       Verificando suas permissões...
     </p>
 
+    <!-- RESUMO DIARIO DO GESTOR BCA -->
+    <section
+      id="resumoDiario"
+      class="resumo-diario oculto"
+      aria-label="Resumo das atividades de hoje"
+    >
+      <div class="resumo-cabecalho">
+        <h2>Resumo do dia</h2>
+        <p id="dataResumoDiario"></p>
+      </div>
+
+      <div class="resumo-cards">
+
+        <!-- PRAZOS BONAVERE -->
+        <div
+          id="cardPrazosBonavere"
+          class="resumo-card oculto"
+        >
+          <span class="resumo-icone">⚖️</span>
+          <h3>Prazos Bonavere</h3>
+          <strong id="totalPrazosHoje">—</strong>
+          <p>Vencem hoje</p>
+        </div>
+
+        <!-- PRAZOS BCA CONTABILIDADE -->
+        <div
+          id="cardPrazosBCA"
+          class="resumo-card oculto"
+        >
+          <span class="resumo-icone">📊</span>
+          <h3>Prazos BCA</h3>
+          <strong id="totalPrazosBCAHoje">—</strong>
+          <p>Vencem hoje</p>
+        </div>
+
+        <!-- AUDIENCIAS BONAVERE -->
+        <div
+          id="cardAudienciasHoje"
+          class="resumo-card oculto"
+        >
+          <span class="resumo-icone">📅</span>
+          <h3>Audiências</h3>
+          <strong id="totalAudienciasHoje">—</strong>
+          <p>Agendadas hoje</p>
+        </div>
+
+      </div>
+    </section>
+
+
     <section class="modulos" aria-label="Módulos disponíveis">
 
 <!-- MÓDULO BCA CONTABILIDADE -->

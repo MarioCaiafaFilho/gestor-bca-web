@@ -24,6 +24,181 @@ const botaoSair =
 
 let supabaseMenu = null;
 
+
+/* ==========================================
+   GESTOR BCA - RESUMO DIARIO
+   ========================================== */
+
+async function carregarResumoBonavere() {
+  const resumo = document.getElementById("resumoDiario");
+  const cardPrazos = document.getElementById(
+    "cardPrazosBonavere"
+  );
+  const cardAudiencias = document.getElementById(
+    "cardAudienciasHoje"
+  );
+
+  const totalPrazos = document.getElementById(
+    "totalPrazosHoje"
+  );
+  const totalAudiencias = document.getElementById(
+    "totalAudienciasHoje"
+  );
+  const dataResumo = document.getElementById(
+    "dataResumoDiario"
+  );
+
+  if (
+    !resumo || !cardPrazos || !cardAudiencias ||
+    !totalPrazos || !totalAudiencias || !dataResumo
+  ) {
+    console.error("Elementos do resumo diario ausentes.");
+    return;
+  }
+
+  // Data atual no horario de Brasilia.
+  const agora = new Date();
+
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(agora);
+
+  const parte = tipo =>
+    partes.find(item => item.type === tipo)?.value;
+
+  const hoje =
+    `${parte("year")}-${parte("month")}-${parte("day")}`;
+
+  dataResumo.textContent =
+    new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      year: "numeric"
+    }).format(agora);
+
+  // Exibir os cards somente para usuarios
+  // com acesso autorizado ao Bonavere.
+  cardPrazos.classList.remove("oculto");
+  cardAudiencias.classList.remove("oculto");
+  resumo.classList.remove("oculto");
+
+  totalPrazos.textContent = "—";
+  totalAudiencias.textContent = "—";
+
+  // Consultar cada card separadamente.
+  const resultados = await Promise.allSettled([
+    supabaseMenu
+      .from("bonavere_processos")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "aberta")
+      .eq("vencimento", hoje),
+
+    supabaseMenu
+      .from("bonavere_audiencias")
+      .select("id", { count: "exact", head: true })
+      .eq("situacao", "agendada")
+      .eq("data_audiencia", hoje)
+  ]);
+
+  const [prazos, audiencias] = resultados;
+
+  if (prazos.status === "fulfilled" && !prazos.value.error) {
+    totalPrazos.textContent =
+      String(prazos.value.count ?? 0);
+  } else {
+    console.error(
+      "Erro ao consultar prazos do dia:",
+      prazos.status === "rejected"
+        ? prazos.reason
+        : prazos.value.error
+    );
+  }
+
+  if (
+    audiencias.status === "fulfilled" &&
+    !audiencias.value.error
+  ) {
+    totalAudiencias.textContent =
+      String(audiencias.value.count ?? 0);
+  } else {
+    console.error(
+      "Erro ao consultar audiencias do dia:",
+      audiencias.status === "rejected"
+        ? audiencias.reason
+        : audiencias.value.error
+    );
+  }
+}
+
+
+/* ==========================================
+   RESUMO DIARIO - PRAZOS BCA
+   ========================================== */
+
+async function carregarResumoBCA() {
+  const resumo = document.getElementById("resumoDiario");
+  const card = document.getElementById("cardPrazosBCA");
+  const total = document.getElementById("totalPrazosBCAHoje");
+  const dataResumo = document.getElementById("dataResumoDiario");
+
+  if (!resumo || !card || !total || !dataResumo) {
+    console.error("Elementos do resumo BCA ausentes.");
+    return;
+  }
+
+  const agora = new Date();
+
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(agora);
+
+  const obterParte = tipo =>
+    partes.find(parte => parte.type === tipo)?.value;
+
+  const hoje =
+    `${obterParte("year")}-` +
+    `${obterParte("month")}-` +
+    `${obterParte("day")}`;
+
+  dataResumo.textContent =
+    new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      year: "numeric"
+    }).format(agora);
+
+  card.classList.remove("oculto");
+  resumo.classList.remove("oculto");
+
+  total.textContent = "—";
+
+  const { count, error } = await supabaseMenu
+    .from("bca_tarefas")
+    .select("id", { count: "exact", head: true })
+    .eq("data_vencimento", hoje)
+    .neq("status", "finalizado");
+
+  if (error) {
+    console.error(
+      "Erro ao consultar prazos BCA:",
+      error
+    );
+    return;
+  }
+
+  total.textContent = String(count ?? 0);
+}
+
 // ==========================================
 // INICIAR MENU
 // ==========================================
@@ -130,6 +305,18 @@ async function iniciarMenu() {
     // possuem acesso ao modulo BCA.
     moduloBCA.classList.remove("oculto");
 
+
+    // Carregar os prazos da BCA para
+    // usuarios autorizados.
+
+    carregarResumoBCA().catch(erro => {
+      console.error(
+        "Erro ao carregar resumo da BCA:",
+        erro
+      );
+    });
+
+
     // Acesso Master ao painel administrativo.
 
     const acessoMaster =
@@ -164,9 +351,20 @@ async function iniciarMenu() {
         permissao?.nivel === "editar";
     }
 
+  
     if (acessoBonavere) {
       moduloBonavere.classList.remove("oculto");
+
+      // Carregar o resumo apenas para usuarios
+      // autorizados a visualizar o Bonavere.
+      carregarResumoBonavere().catch(erro => {
+        console.error(
+          "Erro ao carregar resumo do Bonavere:",
+          erro
+        );
+      });
     }
+
 
       
     // O modulo BCA esta disponivel

@@ -152,8 +152,18 @@
       tarefa.descricao,
       "descricao-tarefa-bca"
     );
-
-    if (finalizada) {
+    if (!finalizada) {
+      criarCelula(
+        linha,
+        tarefa.data_vencimento
+          ? tarefa.data_vencimento
+              .split("-")
+              .reverse()
+              .join("/")
+          : "—"
+      );
+    }
+        if (finalizada) {
       criarCelula(
         linha,
         formatarData(tarefa.concluido_em)
@@ -261,9 +271,10 @@
       await supabaseTarefasBCA
         .from("bca_tarefas")
         .select(
-          "id, cliente_id, descricao, status, " +
-          "observacoes, criado_em, concluido_em"
-        )
+  "id, cliente_id, descricao, status, " +
+  "observacoes, criado_em, concluido_em, " +
+  "data_vencimento"
+)
         .order("criado_em", { ascending: false })
         .limit(1000);
 
@@ -479,6 +490,8 @@
 
     campoTarefa("descricao").value =
       tarefa.descricao || "";
+          campoTarefa("data_vencimento").value =
+      tarefa.data_vencimento || "";
 
     campoTarefa("status").value =
       tarefa.status;
@@ -540,7 +553,8 @@
 
       const descricao =
         campoTarefa("descricao").value.trim();
-
+      const dataVencimento =
+        campoTarefa("data_vencimento").value || null;
       const status =
         campoTarefa("status").value;
 
@@ -590,9 +604,10 @@
           );
         }
 
-        const registro = {
+               const registro = {
           cliente_id: clienteId,
           descricao,
+          data_vencimento: dataVencimento,
           status,
           observacoes: observacoes || null,
           concluido_em:
