@@ -184,6 +184,92 @@
   }
 
   // ==========================================
+  // EXCLUSAO PROTEGIDA DE CLIENTES
+  // ==========================================
+
+  let excluindoCliente = false;
+
+  async function excluirClienteBonavere(registro) {
+    if (!podeEditar || excluindoCliente || salvando) {
+      return;
+    }
+
+    const confirmado = window.confirm(
+      `Deseja realmente excluir o cliente:\n\n` +
+      `${registro.nome_completo}?\n\n` +
+      `Esta operacao nao podera ser desfeita.\n` +
+      `Clientes vinculados a processos ou ` +
+      `audiencias nao poderao ser excluidos.`
+    );
+
+    if (!confirmado) return;
+
+    excluindoCliente = true;
+
+    try {
+      const autorizado = await verificarAcesso();
+
+      if (!autorizado || !podeEditar) {
+        throw new Error(
+          "Usuario sem permissao de exclusao."
+        );
+      }
+
+      const { data, error } = await cliente.rpc(
+        "bonavere_excluir_cliente_sem_vinculos",
+        {
+          p_cliente_id: registro.id
+        }
+      );
+
+      if (error) {
+        const mensagemErro = String(
+          error.message || ""
+        );
+
+        if (
+          mensagemErro.includes("Exclusão bloqueada")
+        ) {
+          throw new Error(mensagemErro);
+        }
+
+        throw error;
+      }
+
+      if (data !== true) {
+        throw new Error(
+          "O banco nao confirmou a exclusao."
+        );
+      }
+
+      await carregarClientes();
+
+      alert("Cliente excluido com sucesso!");
+
+    } catch (erro) {
+      console.error(
+        "Erro ao excluir cliente Bonavere:",
+        erro
+      );
+
+      if (
+        String(erro.message || "")
+          .includes("Exclusão bloqueada")
+      ) {
+        alert(erro.message);
+      } else {
+        alert(
+          "Nao foi possivel excluir o cliente. " +
+          "Nenhuma nova tentativa sera feita automaticamente."
+        );
+      }
+
+    } finally {
+      excluindoCliente = false;
+    }
+  }
+
+  // ==========================================
   // LISTAGEM E PESQUISA
   // ==========================================
 
@@ -265,10 +351,25 @@
           abrirFormulario(registro);
         });
 
+       
         celulaAcoes.appendChild(editar);
+
+        const excluir = document.createElement("button");
+
+        excluir.type = "button";
+        excluir.className = "botao-excluir-cliente";
+        excluir.textContent = "Excluir";
+
+        excluir.addEventListener("click", () => {
+          excluirClienteBonavere(registro);
+        });
+
+        celulaAcoes.appendChild(excluir);
+
       } else {
         celulaAcoes.textContent = "Somente leitura";
       }
+
 
       linha.appendChild(celulaAcoes);
       lista.appendChild(linha);

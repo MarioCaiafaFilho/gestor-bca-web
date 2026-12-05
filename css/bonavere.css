@@ -1836,3 +1836,40 @@ table td:nth-child(7) {
     font-size: 34px;
   }
 }
+
+/* ==========================================
+   BONAVERE - EXCLUSAO DE CLIENTES
+   ETAPA 73.96.11
+   ========================================== */
+
+.botao-excluir-cliente {
+  padding: 7px 12px;
+  margin-left: 8px;
+  border: 1px solid #dc9b9b;
+  border-radius: 6px;
+  background: #fff5f5;
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botao-excluir-cliente:hover {
+  background: #fde5e5;
+  border-color: #c52f2f;
+}
+
+.botao-excluir-cliente:focus-visible {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
+}
+
+.botao-excluir-cliente:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Manter os botoes organizados */
+.tabela-clientes-bonavere td:last-child {
+  white-space: nowrap;
+}
