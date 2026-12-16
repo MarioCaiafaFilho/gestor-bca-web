@@ -944,13 +944,31 @@ function criarLinha(processo) {
     "origem"
   );
 
-  // 3. Cliente
-  adicionarCelulaEditavel(
-    linha,
-    processo,
-    "cliente"
-  );
+// 3. Cliente
+// Os vinculos dos clientes serao gerenciados
+// pela funcionalidade de multiplos clientes.
+const nomesClientes = Array.isArray(processo.clientesVinculados)
+  && processo.clientesVinculados.length > 0
+    ? processo.clientesVinculados
+    : [processo.cliente].filter(Boolean);
 
+const celulaCliente = adicionarCelula(
+  linha,
+  nomesClientes.join(", ") || "—"
+);
+
+celulaCliente.title = nomesClientes.join("\n");
+
+// Permitir editar os clientes somente em prazos abertos.
+// Editar clientes clicando diretamente na célula.
+if (podeEditarCampos(processo)) {
+  celulaCliente.classList.add("celula-editavel");
+  celulaCliente.title = "Clique para editar os clientes";
+
+  celulaCliente.addEventListener("click", () => {
+    abrirEdicaoClientesPrazo(processo);
+  });
+}
   // 4. Publicacao
   adicionarCelulaData(
     linha,
@@ -1125,7 +1143,12 @@ function filtrarProcessosBonavere(processos) {
   );
 
   return processos.filter(processo => {
-    const nomeCliente = normalizar(processo.cliente);
+    const nomeCliente = normalizar(
+      (processo.clientesVinculados || [processo.cliente])
+        .filter(Boolean)
+        .join(" ")
+    );
+
     const numeroProcesso = normalizar(
       processo.numero_processo
     );
@@ -1347,8 +1370,12 @@ async function carregarProcessos() {
       status,
       criado_em,
       atualizado_em,
-      bonavere_responsaveis!bonavere_processos_responsavel_id_fkey(nome),
-      bonavere_tipos(nome)
+            bonavere_responsaveis!bonavere_processos_responsavel_id_fkey(nome),
+      bonavere_tipos(nome),
+      bonavere_prazo_clientes(
+        cliente_id,
+        bonavere_clientes(nome_completo)
+      )
     `)
     .order("criado_em", {
       ascending: true
@@ -1366,8 +1393,33 @@ async function carregarProcessos() {
 
 
 
-processosEmMemoria = data || [];
+processosEmMemoria = (data || []).map(processo => {
+  const nomes = (processo.bonavere_prazo_clientes || [])
+    .map(vinculo => vinculo.bonavere_clientes?.nome_completo)
+    .filter(Boolean);
 
+  return {
+    ...processo,
+    clientesVinculados: nomes.length > 0
+  ? nomes.sort((a, b) => {
+      const principal = normalizarNomeMultiploPrazo(
+        processo.cliente
+      );
+
+      const aPrincipal =
+        normalizarNomeMultiploPrazo(a) === principal;
+
+      const bPrincipal =
+        normalizarNomeMultiploPrazo(b) === principal;
+
+      if (aPrincipal && !bPrincipal) return -1;
+      if (!aPrincipal && bPrincipal) return 1;
+
+      return a.localeCompare(b, "pt-BR");
+    })
+  : [processo.cliente].filter(Boolean)
+  };
+});
 mostrarProcessos(processosEmMemoria);
 
 atualizarIndicadoresPrazos(processosEmMemoria);
@@ -1641,6 +1693,291 @@ async function obterOuCadastrarClientePrazo(nomeInformado) {
 
   return data.nome_completo;
 }
+// ==========================================
+// MULTIPLOS CLIENTES NO NOVO PRAZO
+// ==========================================
+
+const campoClienteMultiploPrazo =
+  document.getElementById("clientePrazo");
+
+const botaoAdicionarClientePrazo =
+  document.getElementById("adicionarClientePrazo");
+
+const listaClientesMultiploPrazo =
+  document.getElementById("clientesSelecionadosPrazo");
+
+let clientesAdicionadosPrazo = [];
+
+function normalizarNomeMultiploPrazo(nome) {
+  return String(nome ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR");
+}
+
+function atualizarListaClientesPrazo() {
+  listaClientesMultiploPrazo.replaceChildren();
+
+  clientesAdicionadosPrazo.forEach((nome, indice) => {
+    const linha = document.createElement("div");
+
+    linha.style.display = "flex";
+    linha.style.alignItems = "center";
+    linha.style.gap = "10px";
+    linha.style.marginTop = "8px";
+
+    const texto = document.createElement("span");
+    texto.textContent = nome;
+
+    const remover = document.createElement("button");
+    remover.type = "button";
+    remover.textContent = "Remover";
+
+    remover.addEventListener("click", () => {
+      clientesAdicionadosPrazo.splice(indice, 1);
+      atualizarListaClientesPrazo();
+    });
+
+    linha.append(texto, remover);
+    listaClientesMultiploPrazo.appendChild(linha);
+  });
+}
+
+botaoAdicionarClientePrazo.addEventListener("click", () => {
+  const nome = String(
+    campoClienteMultiploPrazo.value ?? ""
+  ).trim().replace(/\s+/g, " ");
+
+  if (!nome) {
+    alert("Informe o nome do cliente.");
+    return;
+  }
+
+  const duplicado = clientesAdicionadosPrazo.some(
+    cliente =>
+      normalizarNomeMultiploPrazo(cliente) ===
+      normalizarNomeMultiploPrazo(nome)
+  );
+
+  if (duplicado) {
+    alert("Este cliente já foi adicionado.");
+    return;
+  }
+
+  clientesAdicionadosPrazo.push(nome);
+
+  campoClienteMultiploPrazo.value = "";
+  atualizarListaClientesPrazo();
+  campoClienteMultiploPrazo.focus();
+});
+
+  // ==========================================
+  // EDITAR CLIENTES VINCULADOS AO PRAZO
+  // ==========================================
+
+  const modalClientesPrazo =
+    document.getElementById("modalClientesPrazo");
+
+  const campoEditarClientePrazo =
+    document.getElementById("nomeClienteEditarPrazo");
+
+  const listaEditarClientesPrazo =
+    document.getElementById("listaClientesEditarPrazo");
+
+  const idPrazoEditarClientes =
+    document.getElementById("idPrazoEditarClientes");
+
+  let clientesEmEdicaoPrazo = [];
+
+  function mostrarClientesEmEdicaoPrazo() {
+    listaEditarClientesPrazo.replaceChildren();
+
+    clientesEmEdicaoPrazo.forEach((nome, indice) => {
+      const linha = document.createElement("div");
+
+      linha.style.display = "flex";
+      linha.style.alignItems = "center";
+      linha.style.gap = "10px";
+      linha.style.marginTop = "8px";
+
+      const texto = document.createElement("span");
+      texto.textContent = nome;
+
+      const botaoRemover = document.createElement("button");
+      botaoRemover.type = "button";
+      botaoRemover.textContent = "Remover";
+
+      botaoRemover.addEventListener("click", () => {
+        clientesEmEdicaoPrazo.splice(indice, 1);
+        mostrarClientesEmEdicaoPrazo();
+      });
+
+      linha.append(texto, botaoRemover);
+      listaEditarClientesPrazo.appendChild(linha);
+    });
+  }
+
+  async function abrirEdicaoClientesPrazo(processo) {
+    if (!podeEditarCampos(processo)) {
+      alert("Este prazo não permite edição de clientes.");
+      return;
+    }
+
+    try {
+      await exigirSessaoParaEdicao();
+      await carregarSugestoesClientesPrazo();
+
+      idPrazoEditarClientes.value = processo.id;
+
+      clientesEmEdicaoPrazo = [
+        ...(processo.clientesVinculados || [processo.cliente])
+      ].filter(Boolean);
+
+      campoEditarClientePrazo.value = "";
+
+      mostrarClientesEmEdicaoPrazo();
+      modalClientesPrazo.showModal();
+
+    } catch (erro) {
+      console.error(
+        "Erro ao abrir edição de clientes:",
+        erro
+      );
+
+      alert(
+        erro?.message ||
+        "Não foi possível abrir a edição dos clientes."
+      );
+    }
+  }
+
+  const formularioClientesPrazo =
+    document.getElementById("formClientesPrazo");
+
+  const botaoAdicionarEdicaoPrazo =
+    document.getElementById("adicionarClienteEditarPrazo");
+
+  const botaoCancelarEdicaoPrazo =
+    document.getElementById("cancelarEdicaoClientesPrazo");
+
+  const botaoSalvarEdicaoPrazo =
+    document.getElementById("salvarEdicaoClientesPrazo");
+
+  // Adicionar cliente à seleção.
+  botaoAdicionarEdicaoPrazo.addEventListener("click", () => {
+    const nome = String(
+      campoEditarClientePrazo.value ?? ""
+    ).trim().replace(/\s+/g, " ");
+
+    if (!nome) {
+      alert("Informe o nome do cliente.");
+      return;
+    }
+
+    const duplicado = clientesEmEdicaoPrazo.some(
+      cliente =>
+        normalizarNomeMultiploPrazo(cliente) ===
+        normalizarNomeMultiploPrazo(nome)
+    );
+
+    if (duplicado) {
+      alert("Este cliente já está vinculado ao prazo.");
+      return;
+    }
+
+    clientesEmEdicaoPrazo.push(nome);
+    campoEditarClientePrazo.value = "";
+
+    mostrarClientesEmEdicaoPrazo();
+    campoEditarClientePrazo.focus();
+  });
+
+  // Cancelar sem modificar o banco.
+  botaoCancelarEdicaoPrazo.addEventListener("click", () => {
+    modalClientesPrazo.close();
+  });
+
+  // Salvar os vínculos no Supabase.
+  formularioClientesPrazo.addEventListener(
+    "submit",
+    async (evento) => {
+      evento.preventDefault();
+
+      if (!podeEditar || !acessoAutorizado) {
+        alert("Você não possui permissão de edição.");
+        return;
+      }
+
+      const nomes = [...clientesEmEdicaoPrazo];
+
+      // Incluir o nome que ainda estiver digitado.
+      const pendente = String(
+        campoEditarClientePrazo.value ?? ""
+      ).trim().replace(/\s+/g, " ");
+
+      if (
+        pendente &&
+        !nomes.some(
+          nome =>
+            normalizarNomeMultiploPrazo(nome) ===
+            normalizarNomeMultiploPrazo(pendente)
+        )
+      ) {
+        nomes.push(pendente);
+      }
+
+      if (nomes.length === 0) {
+        alert("O prazo deve possuir pelo menos um cliente.");
+        return;
+      }
+
+      botaoSalvarEdicaoPrazo.disabled = true;
+      botaoSalvarEdicaoPrazo.textContent = "Salvando...";
+
+      try {
+        await exigirSessaoParaEdicao();
+
+        const { data, error } = await clienteSupabase.rpc(
+          "bonavere_atualizar_clientes_prazo",
+          {
+            p_prazo_id: idPrazoEditarClientes.value,
+            p_clientes: nomes
+          }
+        );
+
+        if (error) throw error;
+
+        if (!data) {
+          throw new Error(
+            "O Supabase não confirmou a atualização."
+          );
+        }
+
+        modalClientesPrazo.close();
+
+        await carregarProcessos();
+
+        alert("Clientes do prazo atualizados com sucesso!");
+
+      } catch (erro) {
+        console.error(
+          "Erro ao atualizar clientes do prazo:",
+          erro
+        );
+
+        alert(
+          erro?.message ||
+          "Não foi possível salvar os clientes."
+        );
+
+      } finally {
+        botaoSalvarEdicaoPrazo.disabled = false;
+        botaoSalvarEdicaoPrazo.textContent = "Salvar clientes";
+      }
+    }
+  );
 
 // ==========================================
 // ABRIR FORMULARIO DE NOVO PRAZO
@@ -1659,7 +1996,8 @@ botaoNovo.addEventListener(
       await exigirSessaoParaEdicao();
 
       formulario.reset();
-
+clientesAdicionadosPrazo = [];
+atualizarListaClientesPrazo();
      
 await Promise.all([
   carregarResponsaveis(),
@@ -1786,14 +2124,33 @@ formulario.addEventListener(
     }
 
     
-const nomeClienteInformado = String(
-  dados.get("cliente") ?? ""
-).trim();
+// Reunir os clientes adicionados ao prazo.
+const nomesClientesPrazo = [...clientesAdicionadosPrazo];
 
-if (!nomeClienteInformado) {
-  alert("Informe o nome completo do cliente.");
+// Considerar também o nome que ainda estiver digitado.
+const nomeDigitado = String(
+  dados.get("cliente") ?? ""
+).trim().replace(/\s+/g, " ");
+
+if (nomeDigitado) {
+  const jaAdicionado = nomesClientesPrazo.some(
+    nome =>
+      normalizarNomeMultiploPrazo(nome) ===
+      normalizarNomeMultiploPrazo(nomeDigitado)
+  );
+
+  if (!jaAdicionado) {
+    nomesClientesPrazo.push(nomeDigitado);
+  }
+}
+
+if (nomesClientesPrazo.length === 0) {
+  alert("Informe pelo menos um cliente.");
   return;
 }
+
+// Mantém compatibilidade com o campo antigo.
+const nomeClienteInformado = nomesClientesPrazo[0];
 
 
     const novoProcesso = {
@@ -1836,53 +2193,64 @@ cliente: nomeClienteInformado,
 botaoSalvar.disabled = true;
 botaoSalvar.textContent = "Salvando...";
 
-let clientePreparado = false;
 
 try {
   await exigirSessaoParaEdicao();
 
-  // Localiza o cliente ou cadastra automaticamente.
-  novoProcesso.cliente =
-    await obterOuCadastrarClientePrazo(
-      nomeClienteInformado
+  // Cadastra um unico prazo e vincula todos os clientes.
+  // O Supabase executa a operacao em uma transacao.
+  const { data: prazoId, error } = await clienteSupabase
+    .rpc("bonavere_cadastrar_prazo_multiplos_clientes", {
+      p_dados: novoProcesso,
+      p_clientes: nomesClientesPrazo
+    });
+
+  if (error) {
+    throw error;
+  }
+
+  if (!prazoId) {
+    throw new Error(
+      "O Supabase nao confirmou o cadastro do prazo."
+    );
+  }
+
+   // O Supabase ja confirmou a gravacao do prazo.
+  modal.close();
+
+  try {
+    await carregarProcessos();
+  } catch (erroAtualizacao) {
+    console.error(
+      "Prazo salvo, mas houve erro ao atualizar a listagem:",
+      erroAtualizacao
     );
 
-  clientePreparado = true;
+    alert(
+      "O prazo foi cadastrado com sucesso, mas não foi " +
+      "possível atualizar a listagem.\n\n" +
+      "Atualize a página para visualizar o registro. " +
+      "Não cadastre o mesmo prazo novamente."
+    );
 
-  const { error } = await clienteSupabase
+    return;
+  }
 
-        .from("bonavere_processos")
-        .insert(novoProcesso);
-
-      if (error) throw error;
-
-      modal.close();
-
-      await carregarProcessos();
-
-      alert(
-        "Prazo cadastrado com sucesso!"
-      );
-
-    
+  alert(
+    "Prazo cadastrado com sucesso! " +
+    "Clientes vinculados: " + nomesClientesPrazo.length
+  );
 } catch (erro) {
   console.error(
     "Erro ao cadastrar prazo:",
     erro
   );
 
-  if (clientePreparado) {
-    alert(
-      "Não foi possível concluir o cadastro do prazo.\n\n" +
-      "O cliente poderá ter sido cadastrado e permanecer " +
-      "na aba Clientes. Confira antes de tentar novamente."
-    );
-  } else {
-    alert(
-      erro?.message ||
-      "Não foi possível preparar o cadastro do cliente."
-    );
-  }
+  alert(
+    erro?.message ||
+    "Nao foi possivel cadastrar o prazo."
+  );
+
 
     } finally {
       botaoSalvar.disabled = false;
