@@ -53,7 +53,15 @@
   function valorOuNulo(valor) {
     return String(valor ?? "").trim() || null;
   }
+  function validarClienteAudiencia(valor) {
+    const nome = String(valor ?? "").trim();
 
+    if (!nome) {
+      throw new Error("Informe o nome do cliente.");
+    }
+
+    return nome;
+  }
   function formatarData(data) {
     if (!data) return "—";
     const partes = data.split("-");
