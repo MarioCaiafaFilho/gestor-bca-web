@@ -990,8 +990,12 @@ const nomesClientes = Array.isArray(processo.clientesVinculados)
 
 const celulaCliente = adicionarCelula(
   linha,
-  nomesClientes.join(", ") || "—"
+  nomesClientes.join("\n") || "—"
 );
+
+celulaCliente.style.whiteSpace = "pre-line";
+celulaCliente.style.overflow = "visible";
+celulaCliente.style.textOverflow = "clip";
 
 celulaCliente.title = nomesClientes.join("\n");
 
