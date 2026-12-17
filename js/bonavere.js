@@ -1057,6 +1057,44 @@ celulaCliente.title = nomesClientes.join("\n");
 
   linha.appendChild(celulaSituacao);
 
+  // Urgência: disponível somente para prazos abertos.
+  if (!encerrado(processo)) {
+    const celulaUrgencia = document.createElement("td");
+    const caixaUrgencia = document.createElement("input");
+
+    caixaUrgencia.type = "checkbox";
+    caixaUrgencia.checked = processo.urgencia === true;
+    caixaUrgencia.disabled = !podeEditarCampos(processo);
+
+    caixaUrgencia.setAttribute(
+      "aria-label",
+      `Urgência do processo ${processo.numero_processo || ""}`
+    );
+
+    caixaUrgencia.addEventListener("change", async () => {
+      const novaUrgencia = caixaUrgencia.checked;
+      caixaUrgencia.disabled = true;
+
+      try {
+        await atualizarCampo(
+          processo,
+          "urgencia",
+          novaUrgencia
+        );
+      } catch (erro) {
+        caixaUrgencia.checked = !novaUrgencia;
+        alert(
+          erro?.message ||
+          "Não foi possível alterar a urgência."
+        );
+        caixaUrgencia.disabled = false;
+      }
+    });
+
+    celulaUrgencia.appendChild(caixaUrgencia);
+    linha.appendChild(celulaUrgencia);
+  }
+
   return linha;
 }
 
@@ -1065,6 +1103,21 @@ celulaCliente.title = nomesClientes.join("\n");
 // ==========================================
 
 function ordenarAbertos(a, b) {
+    // Prazos urgentes aparecem primeiro.
+  if (a.urgencia !== b.urgencia) {
+    return a.urgencia === true ? -1 : 1;
+  }
+
+  // Entre urgentes, ordenar pelo vencimento mais antigo.
+  if (a.urgencia === true && b.urgencia === true) {
+    if (a.vencimento && b.vencimento) {
+      const diferenca = a.vencimento.localeCompare(b.vencimento);
+      if (diferenca !== 0) return diferenca;
+    }
+
+    if (a.vencimento && !b.vencimento) return -1;
+    if (!a.vencimento && b.vencimento) return 1;
+  }
   if (!a.data_limite && b.data_limite) {
     return -1;
   }
@@ -1358,6 +1411,7 @@ async function carregarProcessos() {
       responsavel_id,
       tipo_id,
       status,
+       urgencia,
       criado_em,
       atualizado_em,
             bonavere_responsaveis!bonavere_processos_responsavel_id_fkey(nome),
