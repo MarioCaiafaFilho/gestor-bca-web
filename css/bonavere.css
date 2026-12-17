@@ -408,10 +408,14 @@ table td {
   text-overflow: ellipsis;
 }
 
-/* Processo */
-table th:nth-child(1),
-table td:nth-child(1) {
-  width: 145px;
+/* Processo — exibir o número completo */
+#conteudoPrazos table th:nth-child(1),
+#conteudoPrazos table td:nth-child(1) {
+  width: 230px;
+  min-width: 230px;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 /* Tribunal */
