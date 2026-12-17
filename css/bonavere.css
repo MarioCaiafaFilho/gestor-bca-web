@@ -1883,3 +1883,63 @@ table td:nth-child(7) {
 .tabela-clientes-bonavere td:last-child {
   white-space: nowrap;
 }
+/* Prazos abertos: coluna de urgencia compacta */
+#conteudoPrazos .tabela-prazos-abertos {
+  min-width: 1600px;
+}
+
+/* Urgencia */
+#conteudoPrazos .tabela-prazos-abertos th:nth-child(1),
+#conteudoPrazos .tabela-prazos-abertos td:nth-child(1) {
+  width: 55px;
+  min-width: 55px;
+  text-align: center;
+  overflow: hidden;
+}
+
+/* Processo: numero completo */
+#conteudoPrazos .tabela-prazos-abertos th:nth-child(2),
+#conteudoPrazos .tabela-prazos-abertos td:nth-child(2) {
+  width: 230px;
+  min-width: 230px;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* Demais colunas */
+#conteudoPrazos .tabela-prazos-abertos th:nth-child(3),
+#conteudoPrazos .tabela-prazos-abertos td:nth-child(3) {
+  width: 75px;
+}
+
+#conteudoPrazos .tabela-prazos-abertos th:nth-child(4),
+#conteudoPrazos .tabela-prazos-abertos td:nth-child(4) {
+  width: 160px;
+}
+
+#conteudoPrazos .tabela-prazos-abertos th:nth-child(5),
+#conteudoPrazos .tabela-prazos-abertos td:nth-child(5),
+#conteudoPrazos .tabela-prazos-abertos th:nth-child(6),
+#conteudoPrazos .tabela-prazos-abertos td:nth-child(6),
+#conteudoPrazos .tabela-prazos-abertos th:nth-child(7),
+#conteudoPrazos .tabela-prazos-abertos td:nth-child(7) {
+  width: 105px;
+}
+
+#conteudoPrazos .tabela-prazos-abertos th:nth-child(8),
+#conteudoPrazos .tabela-prazos-abertos td:nth-child(8) {
+  width: 280px;
+}
+
+#conteudoPrazos .tabela-prazos-abertos th:nth-child(9),
+#conteudoPrazos .tabela-prazos-abertos td:nth-child(9),
+#conteudoPrazos .tabela-prazos-abertos th:nth-child(10),
+#conteudoPrazos .tabela-prazos-abertos td:nth-child(10) {
+  width: 155px;
+}
+
+#conteudoPrazos .tabela-prazos-abertos th:nth-child(11),
+#conteudoPrazos .tabela-prazos-abertos td:nth-child(11) {
+  width: 145px;
+}

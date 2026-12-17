@@ -921,7 +921,43 @@ function adicionarCelulaObservacao(linha, processo) {
 
 function criarLinha(processo) {
   const linha = document.createElement("tr");
+// Urgência: disponível somente para prazos abertos.
+  if (!encerrado(processo)) {
+    const celulaUrgencia = document.createElement("td");
+    const caixaUrgencia = document.createElement("input");
 
+    caixaUrgencia.type = "checkbox";
+    caixaUrgencia.checked = processo.urgencia === true;
+    caixaUrgencia.disabled = !podeEditarCampos(processo);
+
+    caixaUrgencia.setAttribute(
+      "aria-label",
+      `Urgência do processo ${processo.numero_processo || ""}`
+    );
+
+    caixaUrgencia.addEventListener("change", async () => {
+      const novaUrgencia = caixaUrgencia.checked;
+      caixaUrgencia.disabled = true;
+
+      try {
+        await atualizarCampo(
+          processo,
+          "urgencia",
+          novaUrgencia
+        );
+      } catch (erro) {
+        caixaUrgencia.checked = !novaUrgencia;
+        alert(
+          erro?.message ||
+          "Não foi possível alterar a urgência."
+        );
+        caixaUrgencia.disabled = false;
+      }
+    });
+
+    celulaUrgencia.appendChild(caixaUrgencia);
+    linha.appendChild(celulaUrgencia);
+  }
   if (processo.status === "em_processo") {
     linha.classList.add("em-processo");
   }
@@ -1055,48 +1091,10 @@ celulaCliente.title = nomesClientes.join("\n");
       processo.status;
   }
 
-  linha.appendChild(celulaSituacao);
 
-  // Urgência: disponível somente para prazos abertos.
-  if (!encerrado(processo)) {
-    const celulaUrgencia = document.createElement("td");
-    const caixaUrgencia = document.createElement("input");
+      linha.appendChild(celulaSituacao);
 
-    caixaUrgencia.type = "checkbox";
-    caixaUrgencia.checked = processo.urgencia === true;
-    caixaUrgencia.disabled = !podeEditarCampos(processo);
-
-    caixaUrgencia.setAttribute(
-      "aria-label",
-      `Urgência do processo ${processo.numero_processo || ""}`
-    );
-
-    caixaUrgencia.addEventListener("change", async () => {
-      const novaUrgencia = caixaUrgencia.checked;
-      caixaUrgencia.disabled = true;
-
-      try {
-        await atualizarCampo(
-          processo,
-          "urgencia",
-          novaUrgencia
-        );
-      } catch (erro) {
-        caixaUrgencia.checked = !novaUrgencia;
-        alert(
-          erro?.message ||
-          "Não foi possível alterar a urgência."
-        );
-        caixaUrgencia.disabled = false;
-      }
-    });
-
-    celulaUrgencia.appendChild(caixaUrgencia);
-    linha.appendChild(celulaUrgencia);
-  }
-
-  return linha;
-}
+  return linha;}
 
 // ==========================================
 // ORDENAR PROCESSOS EM ABERTO
