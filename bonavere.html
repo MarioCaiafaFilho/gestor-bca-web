@@ -946,12 +946,12 @@
 
   <datalist id="listaSugestoesClientesPrazo"></datalist>
 
-  <button
-    type="button"
-    id="adicionarClientePrazo"
-  >
-    + Adicionar cliente
-  </button>
+ <button
+  type="button"
+  id="adicionarClientePrazo"
+>
+  + Adicionar mais um cliente
+</button>
 
   <div
     id="clientesSelecionadosPrazo"
@@ -1045,65 +1045,7 @@
 
   </form>
 </dialog>
-<!-- EDICAO DOS CLIENTES VINCULADOS AO PRAZO -->
-<dialog id="modalClientesPrazo" class="modal-prazo">
-  <form id="formClientesPrazo">
-    <h2>Editar clientes do prazo</h2>
 
-    <input
-      type="hidden"
-      id="idPrazoEditarClientes"
-    >
-
-    <div class="campos-formulario">
-      <div>
-        <label for="nomeClienteEditarPrazo">
-          Cliente
-        </label>
-
-        <input
-          type="text"
-          id="nomeClienteEditarPrazo"
-          list="listaSugestoesClientesPrazo"
-          placeholder="Digite ou selecione um cliente"
-          autocomplete="off"
-        >
-
-        <button
-          type="button"
-          id="adicionarClienteEditarPrazo"
-        >
-          + Adicionar cliente
-        </button>
-      </div>
-
-      <div>
-        <strong>Clientes vinculados</strong>
-
-        <div
-          id="listaClientesEditarPrazo"
-          aria-live="polite"
-        ></div>
-      </div>
-    </div>
-
-    <div class="acoes-formulario">
-      <button
-        type="button"
-        id="cancelarEdicaoClientesPrazo"
-      >
-        Cancelar
-      </button>
-
-      <button
-        type="submit"
-        id="salvarEdicaoClientesPrazo"
-      >
-        Salvar clientes
-      </button>
-    </div>
-  </form>
-</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="./js/sessao.js" defer></script>
 <script src="./js/bonavere.js" defer></script>

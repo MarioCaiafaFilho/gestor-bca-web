@@ -959,16 +959,6 @@ const celulaCliente = adicionarCelula(
 
 celulaCliente.title = nomesClientes.join("\n");
 
-// Permitir editar os clientes somente em prazos abertos.
-// Editar clientes clicando diretamente na célula.
-if (podeEditarCampos(processo)) {
-  celulaCliente.classList.add("celula-editavel");
-  celulaCliente.title = "Clique para editar os clientes";
-
-  celulaCliente.addEventListener("click", () => {
-    abrirEdicaoClientesPrazo(processo);
-  });
-}
   // 4. Publicacao
   adicionarCelulaData(
     linha,
@@ -1719,267 +1709,35 @@ function normalizarNomeMultiploPrazo(nome) {
 
 function atualizarListaClientesPrazo() {
   listaClientesMultiploPrazo.replaceChildren();
-
-  clientesAdicionadosPrazo.forEach((nome, indice) => {
-    const linha = document.createElement("div");
-
-    linha.style.display = "flex";
-    linha.style.alignItems = "center";
-    linha.style.gap = "10px";
-    linha.style.marginTop = "8px";
-
-    const texto = document.createElement("span");
-    texto.textContent = nome;
-
-    const remover = document.createElement("button");
-    remover.type = "button";
-    remover.textContent = "Remover";
-
-    remover.addEventListener("click", () => {
-      clientesAdicionadosPrazo.splice(indice, 1);
-      atualizarListaClientesPrazo();
-    });
-
-    linha.append(texto, remover);
-    listaClientesMultiploPrazo.appendChild(linha);
-  });
 }
 
 botaoAdicionarClientePrazo.addEventListener("click", () => {
-  const nome = String(
-    campoClienteMultiploPrazo.value ?? ""
-  ).trim().replace(/\s+/g, " ");
+  const linha = document.createElement("div");
 
-  if (!nome) {
-    alert("Informe o nome do cliente.");
-    return;
-  }
+  linha.style.marginTop = "10px";
 
-  const duplicado = clientesAdicionadosPrazo.some(
-    cliente =>
-      normalizarNomeMultiploPrazo(cliente) ===
-      normalizarNomeMultiploPrazo(nome)
-  );
+  const campo = document.createElement("input");
+  campo.type = "text";
+  campo.name = "clienteAdicionalPrazo";
+  campo.placeholder = "Digite ou selecione outro cliente";
+  campo.setAttribute("list", "listaSugestoesClientesPrazo");
+  campo.autocomplete = "off";
 
-  if (duplicado) {
-    alert("Este cliente já foi adicionado.");
-    return;
-  }
+  const remover = document.createElement("button");
+  remover.type = "button";
+  remover.textContent = "Remover";
+  remover.style.marginLeft = "8px";
 
-  clientesAdicionadosPrazo.push(nome);
+  remover.addEventListener("click", () => {
+    linha.remove();
+  });
 
-  campoClienteMultiploPrazo.value = "";
-  atualizarListaClientesPrazo();
-  campoClienteMultiploPrazo.focus();
+  linha.append(campo, remover);
+  listaClientesMultiploPrazo.appendChild(linha);
+
+  campo.focus();
 });
-
-  // ==========================================
-  // EDITAR CLIENTES VINCULADOS AO PRAZO
-  // ==========================================
-
-  const modalClientesPrazo =
-    document.getElementById("modalClientesPrazo");
-
-  const campoEditarClientePrazo =
-    document.getElementById("nomeClienteEditarPrazo");
-
-  const listaEditarClientesPrazo =
-    document.getElementById("listaClientesEditarPrazo");
-
-  const idPrazoEditarClientes =
-    document.getElementById("idPrazoEditarClientes");
-
-  let clientesEmEdicaoPrazo = [];
-
-  function mostrarClientesEmEdicaoPrazo() {
-    listaEditarClientesPrazo.replaceChildren();
-
-    clientesEmEdicaoPrazo.forEach((nome, indice) => {
-      const linha = document.createElement("div");
-
-      linha.style.display = "flex";
-      linha.style.alignItems = "center";
-      linha.style.gap = "10px";
-      linha.style.marginTop = "8px";
-
-      const texto = document.createElement("span");
-      texto.textContent = nome;
-
-      const botaoRemover = document.createElement("button");
-      botaoRemover.type = "button";
-      botaoRemover.textContent = "Remover";
-
-      botaoRemover.addEventListener("click", () => {
-        clientesEmEdicaoPrazo.splice(indice, 1);
-        mostrarClientesEmEdicaoPrazo();
-      });
-
-      linha.append(texto, botaoRemover);
-      listaEditarClientesPrazo.appendChild(linha);
-    });
-  }
-
-  async function abrirEdicaoClientesPrazo(processo) {
-    if (!podeEditarCampos(processo)) {
-      alert("Este prazo não permite edição de clientes.");
-      return;
-    }
-
-    try {
-      await exigirSessaoParaEdicao();
-      await carregarSugestoesClientesPrazo();
-
-      idPrazoEditarClientes.value = processo.id;
-
-      clientesEmEdicaoPrazo = [
-        ...(processo.clientesVinculados || [processo.cliente])
-      ].filter(Boolean);
-
-      campoEditarClientePrazo.value = "";
-
-      mostrarClientesEmEdicaoPrazo();
-      modalClientesPrazo.showModal();
-
-    } catch (erro) {
-      console.error(
-        "Erro ao abrir edição de clientes:",
-        erro
-      );
-
-      alert(
-        erro?.message ||
-        "Não foi possível abrir a edição dos clientes."
-      );
-    }
-  }
-
-  const formularioClientesPrazo =
-    document.getElementById("formClientesPrazo");
-
-  const botaoAdicionarEdicaoPrazo =
-    document.getElementById("adicionarClienteEditarPrazo");
-
-  const botaoCancelarEdicaoPrazo =
-    document.getElementById("cancelarEdicaoClientesPrazo");
-
-  const botaoSalvarEdicaoPrazo =
-    document.getElementById("salvarEdicaoClientesPrazo");
-
-  // Adicionar cliente à seleção.
-  botaoAdicionarEdicaoPrazo.addEventListener("click", () => {
-    const nome = String(
-      campoEditarClientePrazo.value ?? ""
-    ).trim().replace(/\s+/g, " ");
-
-    if (!nome) {
-      alert("Informe o nome do cliente.");
-      return;
-    }
-
-    const duplicado = clientesEmEdicaoPrazo.some(
-      cliente =>
-        normalizarNomeMultiploPrazo(cliente) ===
-        normalizarNomeMultiploPrazo(nome)
-    );
-
-    if (duplicado) {
-      alert("Este cliente já está vinculado ao prazo.");
-      return;
-    }
-
-    clientesEmEdicaoPrazo.push(nome);
-    campoEditarClientePrazo.value = "";
-
-    mostrarClientesEmEdicaoPrazo();
-    campoEditarClientePrazo.focus();
-  });
-
-  // Cancelar sem modificar o banco.
-  botaoCancelarEdicaoPrazo.addEventListener("click", () => {
-    modalClientesPrazo.close();
-  });
-
-  // Salvar os vínculos no Supabase.
-  formularioClientesPrazo.addEventListener(
-    "submit",
-    async (evento) => {
-      evento.preventDefault();
-
-      if (!podeEditar || !acessoAutorizado) {
-        alert("Você não possui permissão de edição.");
-        return;
-      }
-
-      const nomes = [...clientesEmEdicaoPrazo];
-
-      // Incluir o nome que ainda estiver digitado.
-      const pendente = String(
-        campoEditarClientePrazo.value ?? ""
-      ).trim().replace(/\s+/g, " ");
-
-      if (
-        pendente &&
-        !nomes.some(
-          nome =>
-            normalizarNomeMultiploPrazo(nome) ===
-            normalizarNomeMultiploPrazo(pendente)
-        )
-      ) {
-        nomes.push(pendente);
-      }
-
-      if (nomes.length === 0) {
-        alert("O prazo deve possuir pelo menos um cliente.");
-        return;
-      }
-
-      botaoSalvarEdicaoPrazo.disabled = true;
-      botaoSalvarEdicaoPrazo.textContent = "Salvando...";
-
-      try {
-        await exigirSessaoParaEdicao();
-
-        const { data, error } = await clienteSupabase.rpc(
-          "bonavere_atualizar_clientes_prazo",
-          {
-            p_prazo_id: idPrazoEditarClientes.value,
-            p_clientes: nomes
-          }
-        );
-
-        if (error) throw error;
-
-        if (!data) {
-          throw new Error(
-            "O Supabase não confirmou a atualização."
-          );
-        }
-
-        modalClientesPrazo.close();
-
-        await carregarProcessos();
-
-        alert("Clientes do prazo atualizados com sucesso!");
-
-      } catch (erro) {
-        console.error(
-          "Erro ao atualizar clientes do prazo:",
-          erro
-        );
-
-        alert(
-          erro?.message ||
-          "Não foi possível salvar os clientes."
-        );
-
-      } finally {
-        botaoSalvarEdicaoPrazo.disabled = false;
-        botaoSalvarEdicaoPrazo.textContent = "Salvar clientes";
-      }
-    }
-  );
-
-// ==========================================
+ // ==========================================
 // ABRIR FORMULARIO DE NOVO PRAZO
 // ==========================================
 
@@ -2124,23 +1882,29 @@ formulario.addEventListener(
     }
 
     
-// Reunir os clientes adicionados ao prazo.
-const nomesClientesPrazo = [...clientesAdicionadosPrazo];
+// Reunir os clientes preenchidos no formulário.
+const nomesClientesPrazo = [];
 
-// Considerar também o nome que ainda estiver digitado.
-const nomeDigitado = String(
-  dados.get("cliente") ?? ""
-).trim().replace(/\s+/g, " ");
+// Cliente principal e campos adicionais.
+const camposClientes = formulario.querySelectorAll(
+  '#clientePrazo, input[name="clienteAdicionalPrazo"]'
+);
 
-if (nomeDigitado) {
-  const jaAdicionado = nomesClientesPrazo.some(
-    nome =>
-      normalizarNomeMultiploPrazo(nome) ===
-      normalizarNomeMultiploPrazo(nomeDigitado)
+for (const campo of camposClientes) {
+  const nome = String(campo.value ?? "")
+    .trim()
+    .replace(/\s+/g, " ");
+
+  if (!nome) continue;
+
+  const duplicado = nomesClientesPrazo.some(
+    cliente =>
+      normalizarNomeMultiploPrazo(cliente) ===
+      normalizarNomeMultiploPrazo(nome)
   );
 
-  if (!jaAdicionado) {
-    nomesClientesPrazo.push(nomeDigitado);
+  if (!duplicado) {
+    nomesClientesPrazo.push(nome);
   }
 }
 
@@ -2149,7 +1913,7 @@ if (nomesClientesPrazo.length === 0) {
   return;
 }
 
-// Mantém compatibilidade com o campo antigo.
+// Mantém a compatibilidade com o cadastro existente.
 const nomeClienteInformado = nomesClientesPrazo[0];
 
 
