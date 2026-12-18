@@ -2303,6 +2303,115 @@ const abaSalva = sessionStorage.getItem(
 selecionarAbaBonavere(
   conteudosAbas[abaSalva] ? abaSalva : "prazos"
 );
+// ==========================================
+// EXPORTAR PRAZOS EM ABERTO PARA EXCEL (XML)
+// ==========================================
 
+document.getElementById("exportarPrazosExcel")
+  .addEventListener("click", () => {
+
+    if (!acessoAutorizado) {
+      alert("Acesso não autorizado.");
+      return;
+    }
+
+    const prazos = processosEmMemoria
+      .filter(processo => !encerrado(processo))
+      .sort(ordenarAbertos);
+
+    if (prazos.length === 0) {
+      alert("Não existem prazos em aberto para exportar.");
+      return;
+    }
+
+    // Protege os caracteres especiais no XML.
+    function xmlSeguro(valor) {
+      return String(valor ?? "")
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+    }
+
+    const colunas = [
+      "Urgência",
+      "Processo",
+      "Tribunal",
+      "Clientes",
+      "Publicação",
+      "Data limite",
+      "Vencimento",
+      "Observação",
+      "Responsável",
+      "Tipo",
+      "Situação"
+    ];
+
+    function celula(valor) {
+      return `<Cell ss:StyleID="texto"><Data ss:Type="String">${xmlSeguro(valor)}</Data></Cell>`;
+    }
+
+    const cabecalho = `<Row>${colunas.map(celula).join("")}</Row>`;
+
+    const linhas = prazos.map(processo => {
+      const clientes = (
+        processo.clientesVinculados?.length
+          ? processo.clientesVinculados
+          : [processo.cliente]
+      ).filter(Boolean).join("\n");
+
+      const valores = [
+        processo.urgencia ? "Sim" : "Não",
+        processo.numero_processo,
+        processo.origem,
+        clientes,
+        formatarData(processo.publicacao),
+        formatarData(processo.data_limite),
+        formatarData(processo.vencimento),
+        processo.observacao,
+        processo.bonavere_responsaveis?.nome,
+        processo.bonavere_tipos?.nome,
+        situacoes[processo.status] || processo.status
+      ];
+
+      return `<Row>${valores.map(celula).join("")}</Row>`;
+    }).join("");
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="texto">
+   <Alignment ss:Vertical="Top" ss:WrapText="1"/>
+  </Style>
+ </Styles>
+ <Worksheet ss:Name="Prazos em aberto">
+  <Table>
+   ${cabecalho}
+   ${linhas}
+  </Table>
+ </Worksheet>
+</Workbook>`;
+
+    const arquivo = new Blob(
+      [xml],
+      { type: "application/vnd.ms-excel;charset=utf-8" }
+    );
+
+    const endereco = URL.createObjectURL(arquivo);
+    const link = document.createElement("a");
+
+    link.href = endereco;
+    link.download = "Prazos_Bonavere.xml";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(endereco), 1000);
+  });
 // Iniciar o modulo e carregar as permissoes.
 iniciarBonavere();
