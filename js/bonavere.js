@@ -2303,9 +2303,9 @@ const abaSalva = sessionStorage.getItem(
 selecionarAbaBonavere(
   conteudosAbas[abaSalva] ? abaSalva : "prazos"
 );
-// ==========================================
-// EXPORTAR PRAZOS EM ABERTO PARA EXCEL (XML)
-// ==========================================
+//// ==========================================
+// EXPORTAR PRAZOS EM ABERTO PARA PLANILHA (CSV)
+// ==========================================EXPORTAR PRAZOS EM ABERTO PARA PLANILHA (CSV)// ==========================================
 
 document.getElementById("exportarPrazosExcel")
   .addEventListener("click", () => {
@@ -2324,17 +2324,6 @@ document.getElementById("exportarPrazosExcel")
       return;
     }
 
-    // Protege os caracteres especiais no XML.
-    function xmlSeguro(valor) {
-      return String(valor ?? "")
-        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&apos;");
-    }
-
     const colunas = [
       "Urgência",
       "Processo",
@@ -2349,13 +2338,26 @@ document.getElementById("exportarPrazosExcel")
       "Situação"
     ];
 
-    function celula(valor) {
-      return `<Cell ss:StyleID="texto"><Data ss:Type="String">${xmlSeguro(valor)}</Data></Cell>`;
+    // Preparar valores para planilhas.
+    function celulaCSV(valor) {
+      let texto = String(valor ?? "");
+
+      // Evitar interpretação de conteúdo como fórmula.
+      if (/^[\s]*[=+\-@]/.test(texto)) {
+        texto = "'" + texto;
+      }
+
+      // Escapar aspas e preservar quebras de linha.
+      texto = texto.replace(/"/g, '""');
+
+      return `"${texto}"`;
     }
 
-    const cabecalho = `<Row>${colunas.map(celula).join("")}</Row>`;
+    const linhas = [
+      colunas.map(celulaCSV).join(";")
+    ];
 
-    const linhas = prazos.map(processo => {
+    for (const processo of prazos) {
       const clientes = (
         processo.clientesVinculados?.length
           ? processo.clientesVinculados
@@ -2376,36 +2378,22 @@ document.getElementById("exportarPrazosExcel")
         situacoes[processo.status] || processo.status
       ];
 
-      return `<Row>${valores.map(celula).join("")}</Row>`;
-    }).join("");
+      linhas.push(valores.map(celulaCSV).join(";"));
+    }
 
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles>
-  <Style ss:ID="texto">
-   <Alignment ss:Vertical="Top" ss:WrapText="1"/>
-  </Style>
- </Styles>
- <Worksheet ss:Name="Prazos em aberto">
-  <Table>
-   ${cabecalho}
-   ${linhas}
-  </Table>
- </Worksheet>
-</Workbook>`;
+    // UTF-8 com BOM para preservar acentos no Excel.
+    const conteudo = "\uFEFF" + linhas.join("\r\n");
 
     const arquivo = new Blob(
-      [xml],
-      { type: "application/vnd.ms-excel;charset=utf-8" }
+      [conteudo],
+      { type: "text/csv;charset=utf-8;" }
     );
 
     const endereco = URL.createObjectURL(arquivo);
     const link = document.createElement("a");
 
     link.href = endereco;
-    link.download = "Prazos_Bonavere.xml";
+    link.download = "Prazos_Bonavere.csv";
 
     document.body.appendChild(link);
     link.click();
