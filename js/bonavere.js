@@ -215,14 +215,17 @@ function atualizarIndicadoresPrazos(processos) {
   const indicadorSemData = document.getElementById(
     "indicadorPrazosSemData"
   );
-
-  if (
-    !indicadorTotal ||
-    !indicadorSemana ||
-    !indicadorSemData
-  ) {
-    return;
-  }
+const indicadorUrgencias = document.getElementById(
+  "indicadorUrgencias"
+);
+ if (
+  !indicadorTotal ||
+  !indicadorSemana ||
+  !indicadorSemData ||
+  !indicadorUrgencias
+) {
+  return;
+}
 
   const abertos = processos.filter(
     processo => !encerrado(processo)
@@ -253,6 +256,11 @@ function atualizarIndicadoresPrazos(processos) {
 
   indicadorSemData.textContent =
     semData.length;
+    const urgentes = abertos.filter(
+  processo => processo.urgencia === true
+);
+
+indicadorUrgencias.textContent = urgentes.length;
 }
 
 // ==========================================

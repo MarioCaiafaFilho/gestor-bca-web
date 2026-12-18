@@ -34,6 +34,13 @@ async function carregarResumoBonavere() {
   const cardPrazos = document.getElementById(
     "cardPrazosBonavere"
   );
+    const cardUrgencias = document.getElementById(
+    "cardUrgenciasBonavere"
+  );
+
+  const totalUrgencias = document.getElementById(
+    "totalUrgenciasBonavere"
+  );
   const cardAudiencias = document.getElementById(
     "cardAudienciasHoje"
   );
@@ -48,10 +55,11 @@ async function carregarResumoBonavere() {
     "dataResumoDiario"
   );
 
-  if (
-    !resumo || !cardPrazos || !cardAudiencias ||
-    !totalPrazos || !totalAudiencias || !dataResumo
-  ) {
+ if (
+  !resumo || !cardPrazos || !cardUrgencias ||
+  !cardAudiencias || !totalPrazos ||
+  !totalUrgencias || !totalAudiencias || !dataResumo
+) {
     console.error("Elementos do resumo diario ausentes.");
     return;
   }
@@ -84,11 +92,13 @@ async function carregarResumoBonavere() {
   // Exibir os cards somente para usuarios
   // com acesso autorizado ao Bonavere.
   cardPrazos.classList.remove("oculto");
-  cardAudiencias.classList.remove("oculto");
-  resumo.classList.remove("oculto");
+cardUrgencias.classList.remove("oculto");
+cardAudiencias.classList.remove("oculto");
+resumo.classList.remove("oculto");
 
-  totalPrazos.textContent = "—";
-  totalAudiencias.textContent = "—";
+totalPrazos.textContent = "—";
+totalUrgencias.textContent = "—";
+totalAudiencias.textContent = "—";
 
   // Consultar cada card separadamente.
   const resultados = await Promise.allSettled([
@@ -97,6 +107,11 @@ async function carregarResumoBonavere() {
       .select("id", { count: "exact", head: true })
       .eq("status", "aberta")
       .eq("vencimento", hoje),
+      supabaseMenu
+  .from("bonavere_processos")
+  .select("id", { count: "exact", head: true })
+  .eq("urgencia", true)
+  .in("status", ["aberta", "em_processo"]),
 
     supabaseMenu
       .from("bonavere_audiencias")
@@ -105,8 +120,21 @@ async function carregarResumoBonavere() {
       .eq("data_audiencia", hoje)
   ]);
 
-  const [prazos, audiencias] = resultados;
-
+const [prazos, urgencias, audiencias] = resultados;
+if (
+  urgencias.status === "fulfilled" &&
+  !urgencias.value.error
+) {
+  totalUrgencias.textContent =
+    String(urgencias.value.count ?? 0);
+} else {
+  console.error(
+    "Erro ao consultar urgências:",
+    urgencias.status === "rejected"
+      ? urgencias.reason
+      : urgencias.value.error
+  );
+}
   if (prazos.status === "fulfilled" && !prazos.value.error) {
     totalPrazos.textContent =
       String(prazos.value.count ?? 0);
