@@ -1943,3 +1943,23 @@ table td:nth-child(7) {
 #conteudoPrazos .tabela-prazos-abertos td:nth-child(11) {
   width: 145px;
 }
+/* Novo Prazo: adicionar cliente como texto azul */
+#adicionarClientePrazo {
+  display: inline-block;
+  width: auto;
+  padding: 0;
+  margin-top: 8px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: #173b65;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+#adicionarClientePrazo:hover {
+  text-decoration: underline;
+}
