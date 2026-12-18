@@ -218,11 +218,15 @@ function atualizarIndicadoresPrazos(processos) {
 const indicadorUrgencias = document.getElementById(
   "indicadorUrgencias"
 );
- if (
+const indicadorVencidos = document.getElementById(
+  "indicadorPrazosVencidos"
+);
+if (
   !indicadorTotal ||
   !indicadorSemana ||
   !indicadorSemData ||
-  !indicadorUrgencias
+  !indicadorUrgencias ||
+  !indicadorVencidos
 ) {
   return;
 }
@@ -261,6 +265,15 @@ const indicadorUrgencias = document.getElementById(
 );
 
 indicadorUrgencias.textContent = urgentes.length;
+const vencidos = abertos.filter(processo => {
+  if (!processo.vencimento) return false;
+
+  const dias = diasAteVencimento(processo.vencimento);
+
+  return Number.isFinite(dias) && dias < 0;
+});
+
+indicadorVencidos.textContent = vencidos.length;
 }
 
 // ==========================================

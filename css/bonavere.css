@@ -1429,6 +1429,10 @@ table td:nth-child(7) {
 #conteudoPrazos .indicador-semana {
   border-left: 5px solid #e59a23;
 }
+/* Card de prazos vencidos */
+#conteudoPrazos .indicador-vencidos {
+  border-left: 5px solid #d64545;
+}
 
 #conteudoPrazos .indicador-semana strong {
   color: #b76b08;
