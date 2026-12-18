@@ -1963,3 +1963,22 @@ table td:nth-child(7) {
 #adicionarClientePrazo:hover {
   text-decoration: underline;
 }
+/* Novo Prazo: remover cliente como texto azul */
+#clientesSelecionadosPrazo button {
+  display: inline-block;
+  width: auto;
+  padding: 0;
+  margin-left: 8px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: #173b65;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#clientesSelecionadosPrazo button:hover {
+  text-decoration: underline;
+}
