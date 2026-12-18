@@ -258,6 +258,41 @@ function atualizarIndicadoresPrazos(processos) {
 // ==========================================
 // ALERTA DE VENCIMENTO - 7 DIAS
 // ==========================================
+function aplicarCorDataLimite(celula, processo) {
+  if (!processo.data_limite || encerrado(processo)) {
+    return;
+  }
+
+  const dias = diasAteVencimento(processo.data_limite);
+
+  if (dias === null || dias > 7) return;
+
+  const intensidade = dias <= 0 ? 1 : (7 - dias) / 7;
+
+  const inicio = [255, 243, 224];
+  const fim = [230, 126, 34];
+
+  const cor = inicio.map((valor, indice) =>
+    Math.round(
+      valor + (fim[indice] - valor) * intensidade
+    )
+  );
+
+  celula.style.backgroundColor = `rgb(${cor.join(",")})`;
+  celula.style.color = intensidade >= 0.65
+    ? "#ffffff"
+    : "#854600";
+
+  celula.style.fontWeight = "bold";
+
+  if (dias < 0) {
+    celula.title = "Data limite ultrapassada";
+  } else if (dias === 0) {
+    celula.title = "Data limite hoje";
+  } else {
+    celula.title = `Faltam ${dias} dias para a data limite`;
+  }
+}
 
 function aplicarCorVencimento(celula, processo) {
   if (
@@ -497,6 +532,9 @@ function adicionarCelulaData(linha, processo, campo) {
   if (campo === "vencimento") {
     aplicarCorVencimento(celula, processo);
   }
+  if (campo === "data_limite") {
+  aplicarCorDataLimite(celula, processo);
+}
 
   if (!podeEditarCampos(processo)) {
     return celula;
@@ -532,6 +570,9 @@ function adicionarCelulaData(linha, processo, campo) {
 
       if (campo === "vencimento") {
         aplicarCorVencimento(celula, processo);
+      }
+      if (campo === "data_limite") {
+      aplicarCorDataLimite(celula, processo);
       }
     }
 
