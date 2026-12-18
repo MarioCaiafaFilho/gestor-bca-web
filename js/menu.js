@@ -41,6 +41,13 @@ async function carregarResumoBonavere() {
   const totalUrgencias = document.getElementById(
     "totalUrgenciasBonavere"
   );
+  const cardPrazosVencidos = document.getElementById(
+  "cardPrazosVencidosBonavere"
+);
+
+const totalPrazosVencidos = document.getElementById(
+  "totalPrazosVencidosBonavere"
+);
   const cardAudiencias = document.getElementById(
     "cardAudienciasHoje"
   );
@@ -57,8 +64,10 @@ async function carregarResumoBonavere() {
 
  if (
   !resumo || !cardPrazos || !cardUrgencias ||
-  !cardAudiencias || !totalPrazos ||
-  !totalUrgencias || !totalAudiencias || !dataResumo
+  !cardPrazosVencidos || !cardAudiencias ||
+  !totalPrazos || !totalUrgencias ||
+  !totalPrazosVencidos || !totalAudiencias ||
+  !dataResumo
 ) {
     console.error("Elementos do resumo diario ausentes.");
     return;
@@ -93,11 +102,13 @@ async function carregarResumoBonavere() {
   // com acesso autorizado ao Bonavere.
   cardPrazos.classList.remove("oculto");
 cardUrgencias.classList.remove("oculto");
+cardPrazosVencidos.classList.remove("oculto");
 cardAudiencias.classList.remove("oculto");
 resumo.classList.remove("oculto");
 
 totalPrazos.textContent = "—";
 totalUrgencias.textContent = "—";
+totalPrazosVencidos.textContent = "—";
 totalAudiencias.textContent = "—";
 
   // Consultar cada card separadamente.
@@ -112,6 +123,11 @@ totalAudiencias.textContent = "—";
   .select("id", { count: "exact", head: true })
   .eq("urgencia", true)
   .in("status", ["aberta", "em_processo"]),
+  supabaseMenu
+  .from("bonavere_processos")
+  .select("id", { count: "exact", head: true })
+  .in("status", ["aberta", "em_processo"])
+  .lt("vencimento", hoje),
 
     supabaseMenu
       .from("bonavere_audiencias")
@@ -120,7 +136,21 @@ totalAudiencias.textContent = "—";
       .eq("data_audiencia", hoje)
   ]);
 
-const [prazos, urgencias, audiencias] = resultados;
+const [prazos, urgencias, vencidos, audiencias] = resultados;
+if (
+  vencidos.status === "fulfilled" &&
+  !vencidos.value.error
+) {
+  totalPrazosVencidos.textContent =
+    String(vencidos.value.count ?? 0);
+} else {
+  console.error(
+    "Erro ao consultar prazos vencidos:",
+    vencidos.status === "rejected"
+      ? vencidos.reason
+      : vencidos.value.error
+  );
+}
 if (
   urgencias.status === "fulfilled" &&
   !urgencias.value.error
